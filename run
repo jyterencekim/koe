@@ -1,0 +1,37 @@
+#!/bin/zsh
+set -euo pipefail
+
+project_dir="${0:A:h}"
+developer_dir="/Library/Developer/CommandLineTools"
+swift_bin="$developer_dir/usr/bin/swift"
+bin_path="$project_dir/.build/release/kakao-openchat-extractor"
+
+if [[ ! -x "$swift_bin" ]]; then
+  print -u2 "Error: Xcode Command Line Tools Swift compiler not found at $swift_bin"
+  exit 1
+fi
+
+export DEVELOPER_DIR="$developer_dir"
+
+needs_build=0
+if [[ ! -x "$bin_path" ]]; then
+  needs_build=1
+else
+  # Rebuild if Package.swift or any Swift source is newer than binary
+  if [[ "$project_dir/Package.swift" -nt "$bin_path" ]]; then
+    needs_build=1
+  else
+    for f in "$project_dir"/Sources/**/*.swift(N); do
+      if [[ "$f" -nt "$bin_path" ]]; then
+        needs_build=1
+        break
+      fi
+    done
+  fi
+fi
+
+if [[ "$needs_build" -eq 1 ]]; then
+  (cd "$project_dir" && "$swift_bin" build -c release >&2)
+fi
+
+exec "$bin_path" "$@"

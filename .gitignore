@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+output*.json
+roster*.json
+*.json
+.DS_Store
